@@ -1,0 +1,11 @@
+[
+  {
+    "modid": "lunarforge",
+    "name": "LunarForge",
+    "description": "A Minecraft 1.8.9 Forge client-side mod using supplied Lunar UI resources.",
+    "version": "0.2.0",
+    "mcversion": "1.8.9",
+    "authorList": ["LunarForge"],
+    "credits": "Uses assets supplied by the project owner."
+  }
+]
