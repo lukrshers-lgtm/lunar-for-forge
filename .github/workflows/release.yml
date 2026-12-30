@@ -1,0 +1,58 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build and publish jar
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 8
+        uses: actions/setup-java@v5
+        with:
+          distribution: zulu
+          java-version: "8"
+
+      - name: Set up Gradle 2.14.1
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "2.14.1"
+
+      - name: Build
+        run: gradle setupCIWorkspace build --stacktrace --no-daemon
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: LunarForge-${{ github.ref_name }}
+          path: build/libs/*.jar
+          if-no-files-found: error
+
+      - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          HASH=$(sha256sum build/libs/*.jar | awk '{print $1}')
+          notes="LunarForge ${GITHUB_REF_NAME} - built from commit ${GITHUB_SHA}.
+
+          SHA256:
+          \`${HASH}\`
+
+          原项目出处: https://codeberg.org/MegaPVP/LunarForge (原作者: MegaPVP)"
+          gh release create "${GITHUB_REF_NAME}" build/libs/*.jar \
+            --title "LunarForge ${GITHUB_REF_NAME}" \
+            --notes "$notes"
